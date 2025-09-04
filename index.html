@@ -1,16 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <title>Fléchette 3D Scroll Animation</title>
+  <title>Animation 3D Fléchette</title>
   <style>
     body { margin: 0; overflow-x: hidden; }
     canvas { display: block; }
-    /* Conteneur pour créer de la hauteur scrollable */
-    .scroll-container {
-      height: 200vh; /* 2 écrans de scroll */
-      width: 100%;
-    }
+    .scroll-container { height: 200vh; width: 100%; }
   </style>
 </head>
 <body>
@@ -23,87 +19,84 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/ScrollTrigger.min.js"></script>
 
 <script>
-  // --- SCENE ---
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x20232a);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x20232a);
 
-  // --- CAMERA ---
-  const camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 100);
-  camera.position.set(0, 5, 10);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 100);
+camera.position.set(0,5,10);
 
-  // --- RENDERER ---
-  const renderer = new THREE.WebGLRenderer({antialias: true});
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
-  document.body.appendChild(renderer.domElement);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
 
-  // --- LIGHT ---
-  const ambient = new THREE.AmbientLight(0xffffff, 0.6);
-  scene.add(ambient);
+const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+scene.add(ambient);
 
-  const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
-  dirLight.position.set(5, 10, 5);
-  dirLight.castShadow = true;
-  scene.add(dirLight);
+const dirLight = new THREE.DirectionalLight(0xffffff,0.8);
+dirLight.position.set(5,10,5);
+dirLight.castShadow = true;
+scene.add(dirLight);
 
-  // --- LOADERS ---
-  const loader = new THREE.GLTFLoader();
+const loader = new THREE.GLTFLoader();
 
-  let arrow, target;
+let arrow, target;
+let loadedModels = 0; // compteur pour savoir quand tous les modèles sont chargés
 
-  loader.load('arrow.glb', function(gltf) {
+loader.load('arrow.glb', function(gltf){
     arrow = gltf.scene;
     arrow.scale.set(0.5,0.5,0.5);
-    arrow.position.set(0, 10, 0); // départ en haut
+    arrow.position.set(0,10,0);
     scene.add(arrow);
-  });
+    loadedModels++;
+    checkAndAnimate();
+});
 
-  loader.load('target.glb', function(gltf) {
+loader.load('target.glb', function(gltf){
     target = gltf.scene;
     target.scale.set(1,1,1);
-    target.position.set(0, 0, -10); // devant
-    target.visible = false; // invisible jusqu'à la phase 2
+    target.position.set(0,0,-10);
+    target.visible = false;
     scene.add(target);
-  });
+    loadedModels++;
+    checkAndAnimate();
+});
 
-  // --- GSAP SCROLL ANIMATION ---
-  gsap.registerPlugin(ScrollTrigger);
+function checkAndAnimate(){
+    if(loadedModels < 2) return; // attend que les 2 modèles soient chargés
 
-  window.addEventListener('load', () => {
-    if (!arrow || !target) return;
+    gsap.registerPlugin(ScrollTrigger);
 
     const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: ".scroll-container",
-        start: "top top",
-        end: "bottom bottom",
-        scrub: true
-      }
+        scrollTrigger:{
+            trigger: ".scroll-container",
+            start: "top top",
+            end: "bottom bottom",
+            scrub: true
+        }
     });
 
-    // Phase 1 : descente de la fléchette
-    tl.to(arrow.position, { y: 1, duration: 1 });
+    // Phase 1 : descente fléchette
+    tl.to(arrow.position, {y:1, duration:1});
 
-    // Phase 2 : caméra derrière fléchette, cible apparaît et fléchette fonce
-    tl.to(camera.position, { x: 0, y: 2, z: -5, duration: 1 }, ">"); // caméra dolly
-    tl.call(() => target.visible = true, null, ">");
-    tl.to(arrow.position, { z: -10, duration: 1, ease: "power1.in" }, ">");
-  });
+    // Phase 2 : caméra derrière fléchette et fléchette fonce
+    tl.to(camera.position, {x:0, y:2, z:-5, duration:1}, ">");
+    tl.call(()=> target.visible=true, null, ">");
+    tl.to(arrow.position, {z:-10, duration:1, ease:"power1.in"}, ">");
+}
 
-  // --- RENDER LOOP ---
-  function animate() {
+// Rendu
+function animate(){
     requestAnimationFrame(animate);
-    renderer.render(scene, camera);
-  }
-  animate();
+    renderer.render(scene,camera);
+}
+animate();
 
-  // --- RESIZE ---
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
+window.addEventListener('resize', ()=>{
+    camera.aspect = window.innerWidth/window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
-  });
-
+});
 </script>
 </body>
 </html>
